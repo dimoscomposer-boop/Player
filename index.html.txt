@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Music Player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body {
+  margin:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#0b0b0b;
+  height:100vh;
+  font-family:sans-serif;
+}
+
+.player {
+  width:320px;
+  position:relative;
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:0 8px 30px rgba(0,0,0,.6);
+}
+
+.cover {
+  width:100%;
+  aspect-ratio:1/1;
+  object-fit:cover;
+  display:block;
+}
+
+.overlay {
+  position:absolute;
+  bottom:0;
+  width:100%;
+  padding:14px 10px 10px;
+  background:linear-gradient(to top, rgba(0,0,0,.9), transparent);
+}
+
+canvas {
+  width:100%;
+  height:55px;
+  display:block;
+  margin-bottom:8px;
+}
+
+.controls {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+button {
+  width:38px;
+  height:38px;
+  border:1px solid #00d2ff;
+  background:none;
+  color:#00d2ff;
+  font-size:18px;
+  cursor:pointer;
+  border-radius:6px;
+}
+
+input[type=range] {
+  flex:1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="player">
+  <img class="cover"
+    src="https://drive.google.com/uc?export=download&id=1g8A5Htcb_DcSYUPop9DAUx5GxyA7Z_ry">
+
+  <div class="overlay">
+    <canvas id="wf"></canvas>
+    <div class="controls">
+      <button id="btn">▶</button>
+      <input id="seek" type="range" value="0">
+    </div>
+  </div>
+
+  <audio id="audio"
+    src="https://drive.google.com/uc?export=download&id=17LiroOhL7CZTjPAnliBypPYsz5upK1xh">
+  </audio>
+</div>
+
+<script>
+const audio = document.getElementById("audio");
+const canvas = document.getElementById("wf");
+const ctx = canvas.getContext("2d");
+const btn = document.getElementById("btn");
+const seek = document.getElementById("seek");
+
+canvas.width = canvas.offsetWidth;
+canvas.height = canvas.offsetHeight;
+
+const AC = window.AudioContext || window.webkitAudioContext;
+const ac = new AC();
+const src = ac.createMediaElementSource(audio);
+const an = ac.createAnalyser();
+an.fftSize = 256;
+
+src.connect(an);
+an.connect(ac.destination);
+
+const data = new Uint8Array(an.frequencyBinCount);
+
+function draw() {
+  requestAnimationFrame(draw);
+  an.getByteFrequencyData(data);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  let x = 0;
+  const w = canvas.width / data.length;
+
+  data.forEach(v => {
+    const h = v / 2;
+    ctx.fillStyle = "#00d2ff";
+    ctx.fillRect(x, canvas.height - h, w - 1, h);
+    x += w;
+  });
+}
+
+btn.onclick = () => {
+  ac.resume();
+  if (audio.paused) {
+    audio.play();
+    btn.textContent = "⏸";
+    draw();
+  } else {
+    audio.pause();
+    btn.textContent = "▶";
+  }
+};
+
+audio.ontimeupdate = () =>
+  seek.value = (audio.currentTime / audio.duration) * 100 || 0;
+
+seek.oninput = () =>
+  audio.currentTime = (seek.value / 100) * audio.duration;
+</script>
+
+</body>
+</html>
